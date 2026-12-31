@@ -21,11 +21,26 @@ def cal_ivt(q, u, v, lon, lat, lev, surf_pres=None):
         q (numpy array): Specific humidity, g/kg, [nlev, nlat, nlon]
         u (numpy array): u component wind, m/s, [nlev, nlat, nlon]
         v (numpy array): v component wind, m/s, [nlev, nlat, nlon]
-        lon (numpy array): vertical level, hPa, [nlev]
-        lat (numpy array): longitude, [nlon]
-        lev (numpy array): latitude, [nlat]
-        surf_pres (numpy array, optional): surface pressure, hPa, [nlev, nlat, nlon]. Defaults to None.
+        lon (numpy array): longitude, [nlon]
+        lat (numpy array): latitude, [nlat]
+        lev (numpy array): pressure levels, hPa, [nlev]
+        surf_pres (numpy array, optional): surface pressure, hPa, [nlat, nlon]. Defaults to None.
+
+    Returns:
+        Eastward and northward transports, each of shape [nlat, nlon].
     """
+
+    lon, lat, lev = np.asarray(lon), np.asarray(lat), np.asarray(lev)
+    if not (lon.ndim == lat.ndim == lev.ndim == 1):
+        raise ValueError("lon, lat and lev must be one-dimensional coordinates")
+    shape = (lev.size, lat.size, lon.size)
+    for name, field in (("q", q), ("u", u), ("v", v)):
+        if np.shape(field) != shape:
+            raise ValueError(f"{name} must have shape (nlev, nlat, nlon) = {shape}, "
+                             f"got {np.shape(field)}")
+    if surf_pres is not None and np.shape(surf_pres) != shape[1:]:
+        raise ValueError(f"surf_pres must have shape (nlat, nlon) = {shape[1:]}, "
+                         f"got {np.shape(surf_pres)}")
 
     # compute water vapor transport
     qu = q * u
